@@ -1,0 +1,42 @@
+
+name: Monitor COR-Rio
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Executar monitor
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python monitor.py
+
+      - name: Salvar estado
+        run: |
+          if [ -f estado.json ]; then
+            git config user.name "COR-Rio Monitor"
+            git config user.email "monitor@users.noreply.github.com"
+            git add estado.json
+            git diff --cached --quiet || git commit -m "Atualiza estado do COR-Rio"
+            git push
+          fi
